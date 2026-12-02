@@ -22,9 +22,11 @@ st.set_page_config(
 st.title("Lidl MS Monthly Report Generator")
 current_period = datetime.now(REPORT_TIMEZONE).strftime("%B %Y")
 st.write(
-    "Upload the monthly `audits_basic_data_export.csv`. "
+    "Upload the monthly audit export CSV, in either the new format (question IDs in the headers, "
+    "e.g. `Q2936 - How many items…`) or the old format (question text only). "
     "The app will split MCO and SCO, extract aborts and zero charge discrepancies, "
-    "and create the standard and password-encrypted MD workbooks."
+    "and create the standard and password-encrypted MD workbooks using the survey layout "
+    "in use from November 2026."
 )
 st.caption(f"Output filenames will use the current month: **{current_period}**.")
 
@@ -42,7 +44,7 @@ def mime_type(filename: str) -> str:
 
 
 uploaded_file = st.file_uploader(
-    "Upload audits_basic_data_export.csv",
+    "Upload the audit export (.csv)",
     type=["csv"],
     help="One export containing both Till Compliance and Till Compliance - SCO rows.",
 )
@@ -81,6 +83,11 @@ if uploaded_file is not None and "lidl_reports" in st.session_state:
     else:
         result = st.session_state["lidl_reports"]
         st.success(f"Seven {result.reporting_label} reports generated successfully.")
+        format_labels = {
+            "new": "new format (question IDs in headers)",
+            "old": "old format (question text only)",
+        }
+        st.caption(f"Export detected as the {format_labels.get(result.export_format, result.export_format)}.")
 
         stats = result.stats
         first_metrics = st.columns(4)
@@ -120,6 +127,6 @@ if uploaded_file is not None and "lidl_reports" in st.session_state:
                     )
 
         if result.warnings:
-            with st.expander(f"Mapping warnings ({len(result.warnings)})"):
+            with st.expander(f"Warnings ({len(result.warnings)}) – please review", expanded=True):
                 for warning in result.warnings:
                     st.warning(warning)
